@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en-NZ">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' data: https://nz-elevation.s3.ap-southeast-2.amazonaws.com https://nz-imagery.s3.ap-southeast-2.amazonaws.com https://photon.komoot.io; worker-src 'self' blob:; base-uri 'none'; form-action 'self'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plug-in Solar Preview</title>
+<meta name="description" content="An unofficial personal project. A peek at the power you could make at your place if New Zealand allows plug-in solar.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0c120f">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="vendor/figtree/figtree-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="./"><img src="favicon.svg" alt="" width="32" height="32"><span>Plug-in Solar Preview</span></a>
+  <a class="pill" href="#notice" id="legalPill">Unofficial demo</a>
+</header>
+<div id="mapwrap">
+  <div id="map" aria-label="Aerial map. Click where the panel would go."></div>
+  <form id="search" role="search">
+    <label for="q" class="sr">Street address</label>
+    <input id="q" type="search" placeholder="Enter an address" autocomplete="street-address">
+    <button class="go">Find</button>
+    <ul id="hits" hidden></ul>
+  </form>
+  <p id="mapHelp" hidden>Click to add panels. Click one to pick it, then drag to move it.</p>
+  <p id="status" role="status" aria-live="polite"></p>
+</div>
+<main>
+  <p class="notice" id="notice"><strong>Unofficial personal project.</strong> Not linked to the Government or any power or solar company. The numbers are rough estimates for interest only, so don’t plan, buy or install from them. Plug-in solar isn’t legal here yet. Get professional advice first.</p>
+  <section class="hero" id="hero" data-rank="0">
+    <svg class="scene" viewBox="0 0 440 170" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <circle class="s-sun" cx="342" cy="52" r="26"/>
+      <path class="s-far" d="M0 122Q70 70 140 104T290 92T440 108V170H0Z"/>
+      <g class="s-tree t1"><path d="M60 132v-16"/><circle cx="60" cy="106" r="14"/></g>
+      <g class="s-tree t2"><path d="M92 138v-13"/><circle cx="92" cy="117" r="11"/></g>
+      <g class="s-tree t3"><path d="M378 134v-18"/><circle cx="378" cy="104" r="16"/></g>
+      <path class="s-near" d="M0 140Q110 118 220 136T440 130V170H0Z"/>
+      <path class="s-wall" d="M176 92h92v48h-92z"/><path class="s-roof" d="M164 94l58-36 58 36z"/>
+      <path class="s-win" d="M188 102h20v16h-20zM236 102h20v16h-20z"/><path class="s-door" d="M214 114h16v26h-16z"/>
+      <path class="s-rail" d="M268 124h36M268 124v16M286 124v16M304 124v16"/><path class="s-panel" d="M272 120h28v18h-28z"/><path class="s-cell" d="M286 120v18M272 129h28"/>
+    </svg>
+    <div class="intro" id="start">
+      <h1>See what you could have</h1>
+      <p>Plug-in solar is still banned in New Zealand. Here’s a peek at what it could make at your address if that changes.</p>
+      <p class="how">Search your address, then click a roof, or anywhere else panels could go.</p>
+    </div>
+    <div id="answer" aria-live="polite" hidden>
+      <div class="scorebox" id="scoreBox"><strong id="score"></strong><span>sun score</span></div>
+      <div><h2 id="level"></h2><p id="summary"></p></div>
+    </div>
+  </section>
+
+  <div id="plan" hidden>
+    <ul id="notes"></ul>
+    <div class="stats" id="stats">
+      <div><span>Could save a year</span><strong id="saveRange"></strong></div>
+      <div><span>Could pay off in</span><strong id="payRange"></strong></div>
+    </div>
+
+    <section id="setsBox">
+      <h2>Your panels</h2>
+      <p class="quiet lead">Click the map to add a panel. Click a panel to pick it, then drag it.</p>
+      <ul id="sets"></ul>
+      <div class="buttons"><button id="beside" class="go">Add one beside it</button><button id="clearAll">Clear all</button></div>
+      <p id="sysText" class="quiet"></p>
+    </section>
+
+    <section class="meter" id="meterBox">
+      <h2>Net zero meter</h2>
+      <div class="track" role="img" id="track"><i id="fill"></i></div>
+      <p id="meterText"></p>
+      <label class="row">Compare with<select id="place"><option value="home">An example home</option><option value="flat">An example flat</option><option value="shop">A shop or small office</option><option value="other">Something else</option></select></label>
+      <label class="row">Power usage a day (kWh)<input type="number" id="usage" min="1" max="5000" step="1" value="18"></label>
+      <p class="quiet">These are made-up examples. The app can’t tell what a building is or how much power it uses. For a real comparison, enter the daily use from a power bill.</p>
+    </section>
+
+    <section class="quest">
+      <h2>Things to try <span id="checklistCount"></span></h2>
+      <ul id="checklist"></ul>
+      <p class="next"><strong>Next move</strong> <span id="nextMove"></span></p>
+    </section>
+
+    <section>
+      <h2>Where this panel goes</h2>
+      <div class="seg" role="radiogroup" aria-label="Where it goes" id="mount">
+        <label><input type="radio" name="mount" value="roof" checked>Roof</label>
+        <label><input type="radio" name="mount" value="balcony">Balcony</label>
+        <label><input type="radio" name="mount" value="wall">Wall</label>
+        <label><input type="radio" name="mount" value="fence">Fence</label>
+        <label><input type="radio" name="mount" value="ground">Ground</label>
+      </div>
+      <div class="chart" id="setupPic"></div>
+      <p id="roofFact" class="fact" hidden></p>
+      <label class="row" id="socketRow">Power socket in reach<select id="socket"><option value="unsure">Not sure</option><option value="near">Yes</option><option value="none">No</option></select></label>
+      <details class="small" id="angleBox" open><summary>Set direction and tilt by hand</summary>
+      <label class="row">Faces <output id="facingOut"></output><input type="range" id="facing" min="0" max="355" step="5"></label>
+      <label class="row">Tilt <output id="tiltOut"></output><input type="range" id="tilt" min="0" max="90" step="1"></label>
+      </details>
+      <label class="row" id="heightRow">Height above ground <output id="heightOut"></output><input type="range" id="height" min="0.5" max="40" step="0.5"></label>
+      <label class="check" id="overRow"><input type="checkbox" id="over"> A roof or balcony sits above it</label>
+      <div class="pair" id="overBox" hidden>
+        <label>Sticks out (m)<input type="number" id="overDepth" min="0.2" max="6" step="0.1" value="1.5"></label>
+        <label>Gap above panel (m)<input type="number" id="overGap" min="0.2" max="6" step="0.1" value="1.5"></label>
+      </div>
+      <button id="best" class="go wide">Find the best angle</button>
+      <p id="bestOut" role="status"></p>
+    </section>
+
+    <section>
+      <h2>What your panel sees</h2>
+      <div class="chart" id="sky"></div>
+      <p id="blocker"></p>
+      <details class="small"><summary>Something wrong on the map?</summary>
+        <p>Dark shapes are buildings, trees and hills from laser mapping. It can miss new buildings, or show trees that have gone.</p>
+        <div class="buttons">
+          <button data-edit="add">Add something missing</button>
+          <button data-edit="clear">Remove something gone</button>
+        </div>
+      </details>
+      <ul id="edits"></ul>
+    </section>
+
+    <details class="fold" id="powerFold"><summary>Prices and habits</summary>
+      <label class="row">When power is used<select id="pattern"><option value="out">Mornings and evenings</option><option value="mixed" selected>A mix</option><option value="home">All day</option><option value="work">Working hours</option></select></label>
+      <div class="pair">
+        <label>Power price (c/kWh)<input type="number" id="price" min="5" max="100" step="0.5" value="39"></label>
+        <label>Paid for extra (c/kWh)<input type="number" id="buyback" min="0" max="40" step="0.5" value="0"></label>
+        <label>Total cost ($)<input type="number" id="cost" min="100" max="100000" step="50" value="1500"></label>
+      </div>
+      <p class="quiet">The cost is our guess and changes with the number of panels until you type your own. Plug-in kits can’t be sold here yet.</p>
+    </details>
+
+    <details class="fold"><summary>Output by month</summary>
+      <div class="chart" id="months"></div>
+      <details class="small"><summary>Show as a table</summary><table><thead><tr><th>Month</th><th>kWh</th></tr></thead><tbody id="monthRows"></tbody></table></details>
+    </details>
+
+    <div class="buttons end">
+      <button id="copy" class="go">Copy link to this preview</button>
+      <a id="feedback" class="btn" target="_blank" rel="noopener" hidden>Tell us what looks wrong</a>
+    </div>
+  </div>
+
+  <section id="guide">
+    <h2>What plug-in solar looks like</h2>
+    <div class="chart"><svg viewBox="0 0 400 250" role="img" aria-label="A house with two solar panels hanging on its balcony rail and a cable running from a small box to a power socket on the wall.">
+        <rect class="p-sky" width="400" height="250"/><circle class="s-sun" cx="364" cy="34" r="18"/><rect class="p-ground" y="226" width="400" height="24"/>
+        <path class="s-wall" d="M30 60h280v166H30z"/><path class="s-roof" d="M14 62L60 18h220l46 44z"/>
+        <path class="s-door" d="M66 76h58v82H66z"/><path class="s-win" d="M150 82h52v40h-52zM60 186h50v28H60zM150 186h50v28h-50z"/>
+        <path class="p-line" d="M44 118h206M44 118v44M250 118v44"/><rect class="p-dark" x="38" y="162" width="218" height="8"/>
+        <rect class="g-panel" x="50" y="120" width="95" height="44" rx="2"/><path class="g-cell" d="M66 120v44M82 120v44M98 120v44M113 120v44M129 120v44M50 142h95"/><rect class="g-panel" x="149" y="120" width="95" height="44" rx="2"/><path class="g-cell" d="M165 120v44M181 120v44M196 120v44M212 120v44M228 120v44M149 142h95"/>
+        <rect class="p-dark" x="228" y="106" width="16" height="11" rx="2"/><path class="p-cable" d="M244 111Q268 112 282 140"/>
+        <rect class="p-socket" x="274" y="138" width="17" height="17" rx="3"/><path class="p-line g-thin" d="M280 143v5M285 143v5"/>
+        <circle class="g-num" cx="97" cy="142" r="11"/><text class="g-numt" x="97" y="146.5">1</text><circle class="g-num" cx="236" cy="92" r="11"/><text class="g-numt" x="236" y="96.5">2</text><circle class="g-num" cx="283" cy="172" r="11"/><text class="g-numt" x="283" y="176.5">3</text>
+        <circle class="p-dark" cx="352" cy="168" r="8"/><path class="p-person" d="M352 180v22M352 202l-7 24M352 202l7 24M341 192l11-10 11 10"/>
+      </svg></div>
+    <ol class="steps">
+      <li><strong>One or two panels.</strong> Each is about 1.8 m by 1.1 m and weighs around 20 kg, so it needs a proper bracket or frame.</li>
+      <li><strong>A small box on the back.</strong> This is the inverter. It turns sunlight into the power your home uses.</li>
+      <li><strong>A cable to a power socket.</strong> Your fridge, lights and other things use that power first.</li>
+    </ol>
+    <h3>Where does it go?</h3>
+    <p>Usually somewhere you can reach: a balcony rail, a wall, a fence, the lawn or a low shed or garage roof. You can place panels on any roof here, but a high roof needs an installer. More than four panels counts as a full solar system, which an electrician wires in.</p>
+    <h3>Do I need an outdoor socket?</h3>
+    <p>You’d need a socket the cable can reach. A weatherproof outdoor one is the neatest, and an electrician can add one if you don’t have it. New Zealand hasn’t set its rules yet, so the socket it must use could change.</p>
+  </section>
+
+  <section class="rules" id="rules">
+    <h2 id="legalHead"></h2>
+    <p id="legalText"></p>
+    <p id="laws"></p>
+  </section>
+
+  <details class="fold last"><summary>How this is worked out</summary>
+    <p>Sunlight is NASA’s hourly record, 2021 to 2025, with one reading for each square about 100 km across, so it misses local cloud, fog and sea breezes. Heights are LINZ’s 1 m laser survey (2016 to 2024, depending on the area). Hills are counted out to 20 km. Trees count as solid all year. Roof heights and slopes come from the same survey, using a patch 3 to 5 m wide around each panel, so small or uneven roofs can read wrong. Up to four panels share one 800 W inverter, which is Germany’s limit. New Zealand hasn’t set one. Panels don’t shade each other.</p>
+    <p>It has been checked against five Auckland rooftops and upright test panels in Berlin. Nowhere else in New Zealand has been checked against real panels, and neither have shaded panels or real balconies.</p>
+    <p>The range covers good and bad years, 14% system losses, a 6% cut to better match measured Auckland homes, and uncertainty in how much power you use as it’s made. It isn’t a quote, a design or advice, and doesn’t check wiring, strength, wind loading, or body corporate and landlord rules.</p>
+    <p>A sun score of 100 is an open, north-facing panel at 35° in the same area. The net zero meter compares what the panels make in a year with the electricity an example building uses. Savings use the same example, at a home power price unless you change it. It leaves out petrol, gas and everything else.</p>
+    <p>Your address goes to Photon, an OpenStreetMap search service. The map loads photos and heights from LINZ’s public files, taken between about 2015 and 2026 depending on the area. Your settings stay in your browser, but the link you copy includes the location, so share it only with people you’d give your address to.</p>
+  </details>
+</main>
+<script src="vendor/leaflet/leaflet.js"></script>
+<script src="vendor/proj4/proj4.js"></script>
+<script src="vendor/geotiff/geotiff.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

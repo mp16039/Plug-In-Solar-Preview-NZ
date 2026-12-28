@@ -1,0 +1,102 @@
+{
+  "zeroEnergyHouse": {
+    "place": "Point Chevalier, Auckland",
+    "year": 2013,
+    "panelW": 4160,
+    "facing": 330,
+    "months": [
+      660,
+      559,
+      513,
+      382,
+      291,
+      269,
+      309,
+      347,
+      415,
+      538,
+      501,
+      603
+    ],
+    "assumedTilt": 25,
+    "assumedInverterW": 5000,
+    "notes": "Tilt and inverter size are not published, so they are assumed. Roof-integrated tiles run hotter than racked panels.",
+    "source": "https://zeroenergyhouse.co.nz/energy"
+  },
+  "homes": {
+    "notes": "One year of output each, 2017-2019. Roof direction, tilt, shading and exact dates are not published.",
+    "source": "SEANZ, The Real Numbers, July 2019: https://solarman.co.nz/wp-content/uploads/2019/10/Solar_Residential_Case_Studies.pdf",
+    "systems": [
+      {
+        "name": "Auckland A",
+        "panelW": 4800,
+        "inverterW": 5000,
+        "kwh": 6097
+      },
+      {
+        "name": "Auckland B",
+        "panelW": 5015,
+        "inverterW": 5000,
+        "kwh": 6817
+      },
+      {
+        "name": "Auckland C",
+        "panelW": 5130,
+        "inverterW": 5000,
+        "kwh": 7195
+      },
+      {
+        "name": "Auckland D",
+        "panelW": 2700,
+        "inverterW": 2700,
+        "kwh": 3660
+      }
+    ]
+  },
+  "berlinUpright": {
+    "place": "Helmholtz-Zentrum Berlin, roof test rig, facing south, unshaded",
+    "lat": 52.43,
+    "lon": 13.52,
+    "notes": "Monthly kWh per kWp at 35 and 90 degrees, single silicon one-sided modules, DC side (no inverter losses). 2023 rows average six modules, 2024 rows two. Values were read off charts by eye, so allow about 2 kWh/kWp.",
+    "source": "Ulbrich et al., EU PVSEC 2024, doi 10.4229/EUPVSEC2024/4BV.3.41",
+    "weather": "berlin2023.json and berlin2024.json: EUMETSAT SARAH-3 sunlight and ERA5 temperature via Open-Meteo, CC BY 4.0",
+    "months": [
+      {
+        "year": 2023,
+        "month": 1,
+        "t35": 21.2,
+        "t90": 22
+      },
+      {
+        "year": 2023,
+        "month": 3,
+        "t35": 83.4,
+        "t90": 65
+      },
+      {
+        "year": 2023,
+        "month": 5,
+        "t35": 184.5,
+        "t90": 105.6
+      },
+      {
+        "year": 2024,
+        "month": 5,
+        "t35": 171.5,
+        "t90": 94
+      },
+      {
+        "year": 2024,
+        "month": 6,
+        "t35": 154,
+        "t90": 78.5
+      },
+      {
+        "year": 2024,
+        "month": 7,
+        "t35": 159,
+        "t90": 84.5
+      }
+    ]
+  }
+}
